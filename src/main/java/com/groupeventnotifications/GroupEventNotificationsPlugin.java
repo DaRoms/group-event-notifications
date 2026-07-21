@@ -84,7 +84,8 @@ public class GroupEventNotificationsPlugin extends Plugin
 		Optional<ItemPrice> match = itemManager.search(parsed.getItemName()).stream()
 			.filter(item -> normalize(item.getName()).equals(normalizedName)).findFirst();
 		int itemId = match.map(ItemPrice::getId).orElse(-1);
-		int value = match.map(ItemPrice::getPrice).orElse(0) * parsed.getQuantity();
+		int marketPrice = match.map(ItemPrice::getPrice).orElse(0);
+		int value = calculateDropValue(normalizedName, marketPrice, parsed.getQuantity());
 		if (!always && value < config.minimumDropValue()) return;
 
 		GroupEvent notification = new GroupEvent(EventCategory.DROP, parsed.getPlayer(), parsed.getDetail(),
@@ -116,6 +117,12 @@ public class GroupEventNotificationsPlugin extends Plugin
 	}
 
 	private Instant expiry() { return Instant.now().plusSeconds(config.durationSeconds()); }
+	static int calculateDropValue(String normalizedName, int marketPrice, int quantity)
+	{
+		int unitPrice = "coins".equals(normalizedName) ? 1 : Math.max(0, marketPrice);
+		return (int) Math.min(Integer.MAX_VALUE, (long) unitPrice * Math.max(1, quantity));
+	}
+
 	private boolean categoryEnabled(ParsedGroupEvent event)
 	{
 		switch (event.getCategory())
