@@ -68,11 +68,9 @@ final class GroupEventNotificationsOverlay extends Overlay
 		int textWidth = Math.max(
 			Math.max(textWidth(graphics, title, titleFont), textWidth(graphics, player, playerFont)),
 			Math.max(textWidth(graphics, detail, detailFont), textWidth(graphics, value, valueFont)));
-		int iconArea = event.getImage() == null ? 0 : ICON_SIZE + ICON_GAP;
-		int width = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, textWidth + iconArea + PADDING * 2));
-		int groupWidth = textWidth + iconArea;
-		int groupX = (width - groupWidth) / 2;
-		int textCenterX = groupX + iconArea + textWidth / 2;
+		int iconClearance = event.getImage() == null ? PADDING * 2 : (PADDING + ICON_SIZE + ICON_GAP) * 2;
+		int width = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, textWidth + iconClearance));
+		int textCenterX = width / 2;
 
 		AffineTransform originalTransform = graphics.getTransform();
 		graphics.translate(0, slideOffset);
@@ -82,7 +80,7 @@ final class GroupEventNotificationsOverlay extends Overlay
 
 		if (event.getImage() != null)
 		{
-			graphics.drawImage(event.getImage(), groupX, (HEIGHT - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE, null);
+			graphics.drawImage(event.getImage(), PADDING, (HEIGHT - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE, null);
 		}
 		drawCenteredText(graphics, title, textCenterX, 22, accent, titleFont);
 		drawCenteredText(graphics, player, textCenterX, 42, Color.WHITE, playerFont);
