@@ -1,4 +1,4 @@
-# Group Event Notifications
+# GIM Notifications
 
 Safe first version of a RuneLite Plugin Hub plugin that turns recognised Group Ironman broadcasts into prominent overlay cards.
 
@@ -30,7 +30,7 @@ Enable **Debug mode**, reproduce a real group event, and inspect RuneLite's `cli
 1. Open this folder in IntelliJ as a Gradle project.
 2. Let Gradle finish downloading dependencies.
 3. Open the Gradle tool window and run `Tasks > other > run`.
-4. Enable **Group Event Notifications** in the development RuneLite client.
+4. Enable **GIM Notifications** in the development RuneLite client.
 
 With a Jagex Account, follow RuneLite's current development-login guide linked below.
 

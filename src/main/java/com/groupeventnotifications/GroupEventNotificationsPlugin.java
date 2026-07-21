@@ -25,7 +25,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Text;
 
 @Slf4j
-@PluginDescriptor(name = "Group Event Notifications", description = "Prominent Group Ironman event notifications", tags = {"group", "ironman", "gim", "drop"})
+@PluginDescriptor(name = "GIM Notifications", description = "Prominent Group Ironman event notifications", tags = {"group", "ironman", "gim", "drop"})
 public class GroupEventNotificationsPlugin extends Plugin
 {
 	private static final int MAX_QUEUE_SIZE = 10;
