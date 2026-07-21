@@ -1,7 +1,6 @@
 package com.groupeventnotifications;
 
 import com.google.inject.Provides;
-import java.awt.Toolkit;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -12,6 +11,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
+import net.runelite.api.Client;
+import net.runelite.api.SoundEffectID;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -31,6 +33,7 @@ public class GroupEventNotificationsPlugin extends Plugin
 	private final GroupEventParser parser = new GroupEventParser();
 
 	@Inject private GroupEventNotificationsConfig config;
+	@Inject private Client client;
 	@Inject private GroupEventNotificationsOverlay overlay;
 	@Inject private OverlayManager overlayManager;
 	@Inject private ItemManager itemManager;
@@ -51,6 +54,11 @@ public class GroupEventNotificationsPlugin extends Plugin
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
+		if (event.getType() != ChatMessageType.CLAN_GIM_MESSAGE)
+		{
+			return;
+		}
+
 		String message = Text.removeTags(event.getMessage()).trim();
 		if (config.debugMode())
 		{
@@ -87,12 +95,17 @@ public class GroupEventNotificationsPlugin extends Plugin
 
 	private void enqueue(GroupEvent event)
 	{
+		removeExpiredEvent();
 		while (events.size() >= MAX_QUEUE_SIZE) events.removeLast();
+		Instant now = Instant.now();
+		Instant displayAfter = events.isEmpty() || events.peekLast().getExpiresAt().isBefore(now)
+			? now : events.peekLast().getExpiresAt();
+		event.setStartsAt(displayAfter);
+		event.setExpiresAt(displayAfter.plusSeconds(config.durationSeconds()));
 		events.addLast(event);
 		if (config.playSound())
 		{
-			try { Toolkit.getDefaultToolkit().beep(); }
-			catch (RuntimeException ex) { log.debug("Unable to play notification sound", ex); }
+			client.playSoundEffect(SoundEffectID.GE_ADD_OFFER_DINGALING);
 		}
 	}
 

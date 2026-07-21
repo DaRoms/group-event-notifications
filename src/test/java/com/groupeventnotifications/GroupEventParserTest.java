@@ -19,6 +19,25 @@ public class GroupEventParserTest
 	}
 
 	@Test
+	public void parsesRealGimDropWithoutSource()
+	{
+		ParsedGroupEvent event = parser.parse("Iron Timzor received a drop: Bones (31 coins).").orElseThrow(AssertionError::new);
+		assertEquals(EventCategory.DROP, event.getCategory());
+		assertEquals("Iron Timzor", event.getPlayer());
+		assertEquals("Bones", event.getItemName());
+		assertEquals(1, event.getQuantity());
+	}
+
+	@Test
+	public void parsesRealGimStackedDropWithSource()
+	{
+		ParsedGroupEvent event = parser.parse("Iron Timzor received a drop: 30 x Cosmic rune (3,540 coins) from Sergeant Strongstack.").orElseThrow(AssertionError::new);
+		assertEquals(EventCategory.DROP, event.getCategory());
+		assertEquals("Cosmic rune", event.getItemName());
+		assertEquals(30, event.getQuantity());
+	}
+
+	@Test
 	public void parsesCombatAchievementBeforeGenericQuest()
 	{
 		ParsedGroupEvent event = parser.parse("Brother completed the combat achievement: Perfect Olm.").orElseThrow(AssertionError::new);
