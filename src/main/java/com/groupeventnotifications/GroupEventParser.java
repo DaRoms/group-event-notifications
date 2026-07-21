@@ -60,8 +60,9 @@ final class GroupEventParser
 		String quantity = matcher.group("quantity");
 		int amount = quantity == null ? 1 : parseQuantity(quantity);
 		String item = clean(matcher.group("item"));
+		String detail = amount > 1 ? String.format("%,d x %s", amount, item) : item;
 		return Optional.of(new ParsedGroupEvent(EventCategory.DROP,
-			clean(matcher.group("player")), item, item, amount));
+			clean(matcher.group("player")), detail, item, amount));
 	}
 
 	private Optional<ParsedGroupEvent> levelUp(Matcher matcher)
