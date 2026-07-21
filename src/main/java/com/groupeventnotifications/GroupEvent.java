@@ -8,6 +8,7 @@ final class GroupEvent
 	private final EventCategory category;
 	private final String player;
 	private final String detail;
+	private final String source;
 	private final int itemId;
 	private final int quantity;
 	private final int value;
@@ -15,12 +16,13 @@ final class GroupEvent
 	private Instant expiresAt;
 	private BufferedImage image;
 
-	GroupEvent(EventCategory category, String player, String detail, int itemId,
+	GroupEvent(EventCategory category, String player, String detail, String source, int itemId,
 		int quantity, int value, Instant expiresAt)
 	{
 		this.category = category;
 		this.player = player;
 		this.detail = detail;
+		this.source = source;
 		this.itemId = itemId;
 		this.quantity = quantity;
 		this.value = value;
@@ -31,6 +33,7 @@ final class GroupEvent
 	EventCategory getCategory() { return category; }
 	String getPlayer() { return player; }
 	String getDetail() { return detail; }
+	String getSource() { return source; }
 	int getItemId() { return itemId; }
 	int getQuantity() { return quantity; }
 	int getValue() { return value; }

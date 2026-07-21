@@ -19,7 +19,8 @@ final class GroupEventNotificationsOverlay extends Overlay
 {
 	private static final int MIN_WIDTH = 210;
 	private static final int MAX_WIDTH = 300;
-	private static final int HEIGHT = 92;
+	private static final int BASE_HEIGHT = 92;
+	private static final int SOURCE_HEIGHT = 108;
 	private static final int PADDING = 14;
 	private static final int ICON_SIZE = 36;
 	private static final int ICON_GAP = 8;
@@ -55,19 +56,22 @@ final class GroupEventNotificationsOverlay extends Overlay
 		double enterProgress = clamp(elapsed / (double) ANIMATION_MILLIS);
 		double exitProgress = clamp(remaining / (double) ANIMATION_MILLIS);
 		double visibility = Math.min(easeOutCubic(enterProgress), easeOutCubic(exitProgress));
-		int slideOffset = (int) Math.round(-HEIGHT * (1.0 - visibility));
+		boolean hasSource = !event.getSource().isEmpty();
+		int height = hasSource ? SOURCE_HEIGHT : BASE_HEIGHT;
+		int slideOffset = (int) Math.round(-height * (1.0 - visibility));
 
 		String title = event.getCategory().getTitle();
 		String player = event.getPlayer();
 		String detail = shorten(event.getDetail(), 34);
+		String source = event.getSource().isEmpty() ? "" : shorten("From " + event.getSource(), 34);
 		String value = event.getValue() > 0 ? String.format("%,d gp", event.getValue()) : "";
 		Font titleFont = graphics.getFont().deriveFont(Font.BOLD, 11f);
 		Font playerFont = graphics.getFont().deriveFont(Font.BOLD, 13f);
 		Font detailFont = graphics.getFont().deriveFont(Font.PLAIN, 12f);
 		Font valueFont = graphics.getFont().deriveFont(Font.BOLD, 11f);
-		int textWidth = Math.max(
+		int textWidth = Math.max(textWidth(graphics, source, detailFont), Math.max(
 			Math.max(textWidth(graphics, title, titleFont), textWidth(graphics, player, playerFont)),
-			Math.max(textWidth(graphics, detail, detailFont), textWidth(graphics, value, valueFont)));
+			Math.max(textWidth(graphics, detail, detailFont), textWidth(graphics, value, valueFont))));
 		int iconClearance = event.getImage() == null ? PADDING * 2 : (PADDING + ICON_SIZE + ICON_GAP) * 2;
 		int width = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, textWidth + iconClearance));
 		int textCenterX = width / 2;
@@ -76,21 +80,27 @@ final class GroupEventNotificationsOverlay extends Overlay
 		graphics.translate(0, slideOffset);
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		Color accent = accent(event.getCategory());
-		drawOsrsFrame(graphics, width, HEIGHT, accent);
+		drawOsrsFrame(graphics, width, height, accent);
 
 		if (event.getImage() != null)
 		{
-			graphics.drawImage(event.getImage(), PADDING, (HEIGHT - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE, null);
+			graphics.drawImage(event.getImage(), PADDING, (height - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE, null);
 		}
 		drawCenteredText(graphics, title, textCenterX, 22, accent, titleFont);
 		drawCenteredText(graphics, player, textCenterX, 42, Color.WHITE, playerFont);
 		drawCenteredText(graphics, detail, textCenterX, 61, new Color(224, 219, 207), detailFont);
+		if (hasSource)
+		{
+			drawCenteredText(graphics, source, textCenterX, 79,
+				new Color(170, 165, 153), detailFont);
+		}
 		if (event.getValue() > 0)
 		{
-			drawCenteredText(graphics, value, textCenterX, 80, new Color(255, 205, 54), valueFont);
+			drawCenteredText(graphics, value, textCenterX, hasSource ? 98 : 80,
+				new Color(255, 205, 54), valueFont);
 		}
 		graphics.setTransform(originalTransform);
-		return new Dimension(width, HEIGHT);
+		return new Dimension(width, height);
 	}
 
 	private void drawOsrsFrame(Graphics2D graphics, int width, int height, Color accent)

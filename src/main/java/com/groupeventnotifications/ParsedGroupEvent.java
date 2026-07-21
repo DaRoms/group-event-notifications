@@ -6,14 +6,16 @@ final class ParsedGroupEvent
 	private final String player;
 	private final String detail;
 	private final String itemName;
+	private final String source;
 	private final int quantity;
 
-	ParsedGroupEvent(EventCategory category, String player, String detail, String itemName, int quantity)
+	ParsedGroupEvent(EventCategory category, String player, String detail, String itemName, String source, int quantity)
 	{
 		this.category = category;
 		this.player = player;
 		this.detail = detail;
 		this.itemName = itemName;
+		this.source = source;
 		this.quantity = quantity;
 	}
 
@@ -21,5 +23,6 @@ final class ParsedGroupEvent
 	String getPlayer() { return player; }
 	String getDetail() { return detail; }
 	String getItemName() { return itemName; }
+	String getSource() { return source; }
 	int getQuantity() { return quantity; }
 }

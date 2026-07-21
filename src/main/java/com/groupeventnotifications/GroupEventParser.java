@@ -12,11 +12,11 @@ final class GroupEventParser
 {
 	private static final String PLAYER = "(?<player>[^:]+?)";
 	private static final Pattern DROP = Pattern.compile("^" + PLAYER
-		+ "(?: has)? (?:received|obtained|got) (?:(?<quantity>[0-9,]+) x )?(?<item>.+?)(?: from .+)?[.!]?$",
+		+ "(?: has)? (?:received|obtained|got) (?:(?<quantity>[0-9,]+) x )?(?<item>.+?)(?: from (?<source>.+?))?[.!]?$",
 		Pattern.CASE_INSENSITIVE);
 	private static final Pattern GIM_DROP = Pattern.compile("^" + PLAYER
 		+ " received a drop: (?:(?<quantity>[0-9,]+) x )?(?<item>.+?)"
-		+ "(?: \\([0-9,]+ coins?\\))?(?: from .+?)?[.!]?$", Pattern.CASE_INSENSITIVE);
+		+ "(?: \\([0-9,]+ coins?\\))?(?: from (?<source>.+?))?[.!]?$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern LEVEL_UP = Pattern.compile("^" + PLAYER
 		+ "(?: has)? (?:reached|achieved) (?:level )?(?<level>[0-9]{1,4}) (?:in|for) (?<skill>[A-Za-z ]+?)[.!]?$",
 		Pattern.CASE_INSENSITIVE);
@@ -60,22 +60,23 @@ final class GroupEventParser
 		String quantity = matcher.group("quantity");
 		int amount = quantity == null ? 1 : parseQuantity(quantity);
 		String item = clean(matcher.group("item"));
+		String source = clean(matcher.group("source"));
 		String detail = amount > 1 ? String.format("%,d x %s", amount, item) : item;
 		return Optional.of(new ParsedGroupEvent(EventCategory.DROP,
-			clean(matcher.group("player")), detail, item, amount));
+			clean(matcher.group("player")), detail, item, source, amount));
 	}
 
 	private Optional<ParsedGroupEvent> levelUp(Matcher matcher)
 	{
 		String detail = clean(matcher.group("skill")) + " level " + matcher.group("level");
 		return Optional.of(new ParsedGroupEvent(EventCategory.LEVEL_UP,
-			clean(matcher.group("player")), detail, null, 1));
+			clean(matcher.group("player")), detail, null, "", 1));
 	}
 
 	private Optional<ParsedGroupEvent> achievement(Matcher matcher, EventCategory category)
 	{
 		return Optional.of(new ParsedGroupEvent(category, clean(matcher.group("player")),
-			clean(matcher.group("detail")), null, 1));
+			clean(matcher.group("detail")), null, "", 1));
 	}
 
 	private int parseQuantity(String value)

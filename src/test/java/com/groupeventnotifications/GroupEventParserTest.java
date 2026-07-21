@@ -36,6 +36,7 @@ public class GroupEventParserTest
 		assertEquals("Cosmic rune", event.getItemName());
 		assertEquals(30, event.getQuantity());
 		assertEquals("30 x Cosmic rune", event.getDetail());
+		assertEquals("Sergeant Strongstack", event.getSource());
 	}
 
 	@Test

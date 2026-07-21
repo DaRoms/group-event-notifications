@@ -74,7 +74,7 @@ public class GroupEventNotificationsPlugin extends Plugin
 	{
 		if (parsed.getCategory() != EventCategory.DROP)
 		{
-			enqueue(new GroupEvent(parsed.getCategory(), parsed.getPlayer(), parsed.getDetail(),
+			enqueue(new GroupEvent(parsed.getCategory(), parsed.getPlayer(), parsed.getDetail(), parsed.getSource(),
 				-1, 1, 0, expiry()));
 			return;
 		}
@@ -89,7 +89,7 @@ public class GroupEventNotificationsPlugin extends Plugin
 		int value = calculateDropValue(normalizedName, marketPrice, parsed.getQuantity());
 		if (!always && value < config.minimumDropValue()) return;
 
-		GroupEvent notification = new GroupEvent(EventCategory.DROP, parsed.getPlayer(), parsed.getDetail(),
+		GroupEvent notification = new GroupEvent(EventCategory.DROP, parsed.getPlayer(), parsed.getDetail(), parsed.getSource(),
 			itemId, parsed.getQuantity(), value, expiry());
 		if (itemId >= 0) notification.setImage(itemManager.getImage(itemId, parsed.getQuantity(), false));
 		enqueue(notification);
