@@ -13,6 +13,7 @@ import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.ItemID;
 import net.runelite.api.SoundEffectID;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
@@ -83,7 +84,7 @@ public class GroupEventNotificationsPlugin extends Plugin
 		boolean always = csv(config.alwaysNotifyItems()).contains(normalizedName);
 		Optional<ItemPrice> match = itemManager.search(parsed.getItemName()).stream()
 			.filter(item -> normalize(item.getName()).equals(normalizedName)).findFirst();
-		int itemId = match.map(ItemPrice::getId).orElse(-1);
+		int itemId = "coins".equals(normalizedName) ? ItemID.COINS_995 : match.map(ItemPrice::getId).orElse(-1);
 		int marketPrice = match.map(ItemPrice::getPrice).orElse(0);
 		int value = calculateDropValue(normalizedName, marketPrice, parsed.getQuantity());
 		if (!always && value < config.minimumDropValue()) return;
