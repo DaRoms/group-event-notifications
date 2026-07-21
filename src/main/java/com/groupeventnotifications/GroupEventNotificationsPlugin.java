@@ -1,0 +1,131 @@
+package com.groupeventnotifications;
+
+import com.google.inject.Provides;
+import java.awt.Toolkit;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import javax.inject.Inject;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.events.ChatMessage;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.game.ItemManager;
+import net.runelite.http.api.item.ItemPrice;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.Text;
+
+@Slf4j
+@PluginDescriptor(name = "Group Event Notifications", description = "Prominent Group Ironman event notifications", tags = {"group", "ironman", "gim", "drop"})
+public class GroupEventNotificationsPlugin extends Plugin
+{
+	private static final int MAX_QUEUE_SIZE = 10;
+	private final Deque<GroupEvent> events = new ArrayDeque<>();
+	private final GroupEventParser parser = new GroupEventParser();
+
+	@Inject private GroupEventNotificationsConfig config;
+	@Inject private GroupEventNotificationsOverlay overlay;
+	@Inject private OverlayManager overlayManager;
+	@Inject private ItemManager itemManager;
+
+	@Override
+	protected void startUp()
+	{
+		overlayManager.add(overlay);
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		overlayManager.remove(overlay);
+		events.clear();
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		String message = Text.removeTags(event.getMessage()).trim();
+		if (config.debugMode())
+		{
+			log.info("GEN chat: type={}, name='{}', message='{}'", event.getType(),
+				Text.removeTags(event.getName()), message);
+		}
+
+		parser.parse(message).filter(this::categoryEnabled).ifPresent(this::handle);
+	}
+
+	private void handle(ParsedGroupEvent parsed)
+	{
+		if (parsed.getCategory() != EventCategory.DROP)
+		{
+			enqueue(new GroupEvent(parsed.getCategory(), parsed.getPlayer(), parsed.getDetail(),
+				-1, 1, 0, expiry()));
+			return;
+		}
+
+		String normalizedName = normalize(parsed.getItemName());
+		if (csv(config.ignoredItems()).contains(normalizedName)) return;
+		boolean always = csv(config.alwaysNotifyItems()).contains(normalizedName);
+		Optional<ItemPrice> match = itemManager.search(parsed.getItemName()).stream()
+			.filter(item -> normalize(item.getName()).equals(normalizedName)).findFirst();
+		int itemId = match.map(ItemPrice::getId).orElse(-1);
+		int value = match.map(ItemPrice::getPrice).orElse(0) * parsed.getQuantity();
+		if (!always && value < config.minimumDropValue()) return;
+
+		GroupEvent notification = new GroupEvent(EventCategory.DROP, parsed.getPlayer(), parsed.getDetail(),
+			itemId, parsed.getQuantity(), value, expiry());
+		if (itemId >= 0) notification.setImage(itemManager.getImage(itemId, parsed.getQuantity(), false));
+		enqueue(notification);
+	}
+
+	private void enqueue(GroupEvent event)
+	{
+		while (events.size() >= MAX_QUEUE_SIZE) events.removeLast();
+		events.addLast(event);
+		if (config.playSound())
+		{
+			try { Toolkit.getDefaultToolkit().beep(); }
+			catch (RuntimeException ex) { log.debug("Unable to play notification sound", ex); }
+		}
+	}
+
+	GroupEvent peekEvent() { return events.peekFirst(); }
+	void removeExpiredEvent()
+	{
+		while (!events.isEmpty() && events.peekFirst().getExpiresAt().isBefore(Instant.now())) events.removeFirst();
+	}
+
+	private Instant expiry() { return Instant.now().plusSeconds(config.durationSeconds()); }
+	private boolean categoryEnabled(ParsedGroupEvent event)
+	{
+		switch (event.getCategory())
+		{
+			case DROP: return config.showDrops();
+			case LEVEL_UP: return config.showLevelUps();
+			case QUEST: return config.showQuests();
+			case DIARY: return config.showDiaries();
+			case COMBAT_ACHIEVEMENT: return config.showCombatAchievements();
+			case COLLECTION_LOG: return config.showCollectionLog();
+			default: return false;
+		}
+	}
+
+	private Set<String> csv(String value)
+	{
+		return Arrays.stream(value.split(",")).map(this::normalize).filter(s -> !s.isEmpty()).collect(Collectors.toSet());
+	}
+	private String normalize(String value) { return value.trim().toLowerCase(Locale.ENGLISH); }
+
+	@Provides
+	GroupEventNotificationsConfig provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(GroupEventNotificationsConfig.class);
+	}
+}
